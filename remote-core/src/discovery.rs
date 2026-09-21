@@ -1,4 +1,4 @@
-use minicbor::Encoder;
+use minicbor::{Decoder, Encoder};
 use uuid::Uuid;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -26,6 +26,22 @@ pub enum Platform {
     Linux = 0x01,
     Windows = 0x02,
     Android = 0x03,
+}
+
+#[derive(Debug)]
+pub enum DecodeError {
+    Cbor(minicbor::decode::Error),
+    WrongMapLength(Option<u64>),
+    UnexpectedKey { expected: u8, found: u8 },
+    InvalidDeviceType(u8),
+    InvalidDeviceIdLength(usize),
+    InvalidPlatform(u8),
+}
+
+impl From<minicbor::decode::Error> for DecodeError {
+    fn from(err: minicbor::decode::Error) -> Self {
+        DecodeError::Cbor(err)
+    }
 }
 
 impl Platform {
@@ -71,6 +87,96 @@ impl Advertisement {
         e.u16(self.connection_port).unwrap();
         buf
     }
+
+    pub fn decode(data: &[u8]) -> Result<Advertisement, DecodeError> {
+        let mut d = Decoder::new(data);
+        let len = d.map()?;
+        if len != Some(7) {
+            return Err(DecodeError::WrongMapLength(len));
+        }
+
+        let key = d.u8()?;
+        if key != 1 {
+            return Err(DecodeError::UnexpectedKey {
+                expected: 1,
+                found: key,
+            });
+        }
+        let version = d.u8()?;
+
+        let key = d.u8()?;
+        if key != 2 {
+            return Err(DecodeError::UnexpectedKey {
+                expected: 2,
+                found: key,
+            });
+        }
+        let raw = d.bytes()?;
+
+        let arr: [u8; 16] = raw
+            .try_into()
+            .map_err(|_| DecodeError::InvalidDeviceIdLength(raw.len()))?;
+        let device_id = Uuid::from_bytes(arr);
+
+        let key = d.u8()?;
+        if key != 3 {
+            return Err(DecodeError::UnexpectedKey {
+                expected: 3,
+                found: key,
+            });
+        }
+        let device_name = d.str()?.to_string();
+
+        let key = d.u8()?;
+        if key != 4 {
+            return Err(DecodeError::UnexpectedKey {
+                expected: 4,
+                found: key,
+            });
+        }
+        let device_type_byte = d.u8()?;
+        let device_type = DeviceType::from_byte(device_type_byte)
+            .ok_or(DecodeError::InvalidDeviceType(device_type_byte))?;
+
+        let key = d.u8()?;
+        if key != 5 {
+            return Err(DecodeError::UnexpectedKey {
+                expected: 5,
+                found: key,
+            });
+        }
+        let platform_byte = d.u8()?;
+        let platform = Platform::from_byte(platform_byte)
+            .ok_or(DecodeError::InvalidPlatform(platform_byte))?;
+
+        let key = d.u8()?;
+        if key != 6 {
+            return Err(DecodeError::UnexpectedKey {
+                expected: 6,
+                found: key,
+            });
+        }
+        let implementation_version = d.str()?.to_string();
+
+        let key = d.u8()?;
+        if key != 7 {
+            return Err(DecodeError::UnexpectedKey {
+                expected: 7,
+                found: key,
+            });
+        }
+        let connection_port = d.u16()?;
+
+        Ok(Advertisement {
+            version,
+            device_id,
+            device_name,
+            device_type,
+            platform,
+            implementation_version,
+            connection_port,
+        })
+    }
 }
 
 // TESTS
@@ -97,7 +203,7 @@ mod tests {
 
     #[test]
     fn test_advertisement() {
-        let anuncio = Advertisement {
+        let ad = Advertisement {
             version: 1,
             device_id: Uuid::from_bytes([0x01; 16]),
             device_name: "Test Device".to_string(),
@@ -106,7 +212,7 @@ mod tests {
             implementation_version: "1.0.0".to_string(),
             connection_port: 8080,
         };
-        let bytes = anuncio.encode();
+        let bytes = ad.encode();
 
         assert_eq!(bytes[0], 0xA7);
         assert_eq!(bytes[1], 0x01);
@@ -129,5 +235,26 @@ mod tests {
         assert_eq!(bytes[47], 0x1F);
         assert_eq!(bytes[48], 0x90);
         assert_eq!(bytes.len(), 49);
+    }
+
+    #[test]
+    fn test_decode_roundtrip() {
+        let ad = Advertisement {
+            version: 1,
+            device_id: Uuid::from_bytes([0x01; 16]),
+            device_name: "Test Device".to_string(),
+            device_type: DeviceType::Computer,
+            platform: Platform::Windows,
+            implementation_version: "1.0.0".to_string(),
+            connection_port: 8080,
+        };
+        let bytes = ad.encode();
+        let decoded = Advertisement::decode(&bytes).unwrap();
+        assert_eq!(decoded, ad);
+    }
+
+    #[test]
+    fn test_decode_rejects_garbage() {
+        assert!(Advertisement::decode(&[0x00]).is_err());
     }
 }
