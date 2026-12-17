@@ -10,7 +10,7 @@ fn main() -> std::io::Result<()> {
     let packet = Packet::Advertisement(Advertisement {
         version: 1,
         device_id: Uuid::new_v4(),
-        device_name: "Mi compu".to_string(),
+        device_name: "Onnyx".to_string(),
         device_type: DeviceType::Computer,
         platform: Platform::Linux,
         implementation_version: env!("CARGO_PKG_VERSION").to_string(),
