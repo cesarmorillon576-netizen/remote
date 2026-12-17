@@ -9,7 +9,7 @@ Local-first device continuity between your devices: phones and computers discove
 
 ## Status
 
-Early design stage. The protocol and architecture are specified in `docs/` — the specification is far ahead of the code, which is just workspace scaffolding for now. Expect everything to change.
+Early development. The protocol and architecture are specified in `docs/`, and the specification is still far ahead of the code. Basic LAN discovery works through the `announce` and `listen` examples in `remote-core`; the daemon and the CLI are still stubs. Expect everything to change.
 
 ## Documentation
 
@@ -32,5 +32,5 @@ Rust workspace with three crates: `remote-core` (shared library), `remote` (daem
 cargo build       # build everything
 cargo test        # run tests
 cargo run -p remote-cli   # run the CLI
-cargo run -p remote       # run the daemon
+cargo run -p remoted      # run the daemon
 ```

@@ -20,7 +20,7 @@ cargo build                 # build workspace
 cargo test                  # run all tests
 cargo test -p remote-core <test_name>   # run a single test in a crate
 cargo run -p remote-cli     # run the CLI (binary: remote)
-cargo run -p remote         # run the daemon (binary: remoted)
+cargo run -p remoted        # run the daemon (binary: remoted)
 cargo fmt && cargo clippy   # format + lint before considering work done
 ```
 
