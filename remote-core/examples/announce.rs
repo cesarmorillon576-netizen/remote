@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 fn main() -> std::io::Result<()> {
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+    socket.set_broadcast(true)?;
     let packet = Packet::Advertisement(Advertisement {
         version: 1,
         device_id: Uuid::new_v4(),
@@ -19,6 +20,7 @@ fn main() -> std::io::Result<()> {
 
     loop {
         socket.send_to(&bytes, (Ipv4Addr::new(239, 255, 42, 21), 48621))?;
+        socket.send_to(&bytes, (Ipv4Addr::new(192, 168, 1, 255), 48621))?;
         println!("Anuncio enviado");
         sleep(Duration::from_secs(5));
     }
