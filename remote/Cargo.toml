@@ -7,4 +7,5 @@ edition = "2024"
 name = "remoted"
 path = "src/main.rs"
 
-
+[dependencies]
+remote-core = { path = "../remote-core" }

@@ -9,7 +9,7 @@ Local-first device continuity between your devices: phones and computers discove
 
 ## Status
 
-Early development. The protocol and architecture are specified in `docs/`, and the specification is still far ahead of the code. Basic LAN discovery works through the `announce` and `listen` examples in `remote-core`; the daemon and the CLI are still stubs. Expect everything to change.
+Early development. The protocol and architecture are specified in `docs/`, and the specification is still far ahead of the code. LAN discovery works in the daemon: `remoted` keeps a persistent device ID, announces itself, tracks other devices, and answers discovery requests. Pairing and connections are not implemented yet, and the CLI is still a stub. Expect everything to change.
 
 ## Documentation
 
